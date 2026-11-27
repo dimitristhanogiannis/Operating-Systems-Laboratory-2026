@@ -37,12 +37,7 @@ struct cdev lunix_chrdev_cdev;
  * Just a quick [unlocked] check to see if the cached
  * chrdev state needs to be updated from sensor measurements.
  */
-/*
- * Declare a prototype so we can define the "unused" attribute and keep
- * the compiler happy. This function is not yet used, because this helpcode
- * is a stub.
- */
-static int __attribute__((unused)) lunix_chrdev_state_needs_refresh(struct lunix_chrdev_state_struct *);
+
 static int lunix_chrdev_state_needs_refresh(struct lunix_chrdev_state_struct *state)
 {
 	struct lunix_sensor_struct *sensor;
@@ -50,7 +45,6 @@ static int lunix_chrdev_state_needs_refresh(struct lunix_chrdev_state_struct *st
 	WARN_ON (!(sensor = state->sensor));
 	/* ? */
 	
-	/* The following return is bogus, just for the stub to compile */
 	return (sensor->msr_data[state->type]->last_update != state->buf_timestamp); //Timestamp comparison to check if new data exist
 	/* ? */
 }
@@ -334,7 +328,7 @@ static ssize_t lunix_chrdev_read(struct file *filp, char __user *usrbuf, size_t 
 
 	/* End of file */
 	/* ? */
-	if(*f_pos >= state->buf_lim){ // if something went wrong, the read should return 0
+	if(*f_pos >= state->buf_lim){ // EOF, return 0
 		ret = 0;
 		goto out;
 	}
@@ -351,11 +345,11 @@ static ssize_t lunix_chrdev_read(struct file *filp, char __user *usrbuf, size_t 
 	}
     
 	*f_pos += cnt; // move buffer position pointer
-	ret = cnt; // retrun number of bytes given to the user
+	ret = cnt; // return number of bytes given to the user
 
 	/* Auto-rewind on EOF mode? */
 	/* ? */
-	if(*f_pos >= state->buf_lim) *f_pos = 0; // return buffer position th the start
+	if(*f_pos >= state->buf_lim) *f_pos = 0; // return buffer position to the start
 
 out:
 	/* Unlock? (sem)*/
@@ -384,8 +378,8 @@ static int lunix_chrdev_mmap(struct file *filp, struct vm_area_struct *vma)
 		return -EPERM;
 
 	vm_flags_set(vma, VM_IO | VM_DONTEXPAND | VM_DONTDUMP); // this page is for I/O (not swapping in disk), 
-														  // page expanding not allowed (possible collision with other measurments),
-														  // dont dump this page in case of failure (segmentation fault)
+														  // page expanding not allowed (possible collision with other measurements),
+														  // don't dump this page in case of failure (segmentation fault)
 
 	pfn = page_to_pfn(virt_to_page(state->sensor->msr_data[state->type])); // find page frame number in the kernel memory
 
